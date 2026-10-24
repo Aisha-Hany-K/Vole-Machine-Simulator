@@ -1,0 +1,11 @@
+; Counts from 1 to 5 using a loop and prints each number.
+; Expected screen: 01 02 03 04 05.
+; IMPORTANT: uses absolute jump addresses, so load at start address 00.
+2006 ; 00: R0 = 06 (stop value)
+2101 ; 02: R1 = 01 (counter)
+2201 ; 04: R2 = 01 (step)
+31FF ; 06: screen <- R1   (loop start)
+5112 ; 08: R1 = R1 + R2
+B10E ; 0A: if R1 == R0 jump to 0E
+B006 ; 0C: jump back to 06 (R0 == R0 always)
+C000 ; 0E: halt

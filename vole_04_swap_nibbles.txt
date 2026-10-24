@@ -1,0 +1,6 @@
+; Swaps the two hex digits of A5 using a circular rotate by 4 bits.
+; Expected screen: 5A. Works from any even start address.
+21A5 ; R1 = A5
+A104 ; rotate R1 right 4 times
+31FF ; screen <- R1
+C000 ; halt

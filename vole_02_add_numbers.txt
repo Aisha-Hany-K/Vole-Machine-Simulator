@@ -1,0 +1,7 @@
+; Adds 5 + 7 (two's complement) and prints the result (0C).
+; Works from any even start address.
+2105 ; R1 = 05
+2207 ; R2 = 07
+5012 ; R0 = R1 + R2
+30FF ; screen <- R0
+C000 ; halt

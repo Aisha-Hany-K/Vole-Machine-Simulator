@@ -1,0 +1,11 @@
+; Applies AND, OR, XOR to F0 and 3C and prints the three results.
+; Expected screen: 30 FC CC. Works from any even start address.
+21F0 ; R1 = F0
+223C ; R2 = 3C
+8312 ; R3 = R1 AND R2 = 30
+7412 ; R4 = R1 OR R2  = FC
+9512 ; R5 = R1 XOR R2 = CC
+33FF ; screen <- R3
+34FF ; screen <- R4
+35FF ; screen <- R5
+C000 ; halt

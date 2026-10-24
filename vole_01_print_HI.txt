@@ -1,0 +1,7 @@
+; Prints "HI" on the screen (ASCII 48 = H, 49 = I).
+; Works from any even start address.
+2048 ; R0 = 48 (H)
+30FF ; screen <- R0
+2149 ; R1 = 49 (I)
+31FF ; screen <- R1
+C000 ; halt

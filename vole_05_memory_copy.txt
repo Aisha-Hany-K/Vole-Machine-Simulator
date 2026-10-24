@@ -1,0 +1,10 @@
+; Stores 42 into memory cell A0, loads it back, copies it with MOVE,
+; and prints both registers. Expected screen: 42 42.
+; Load at a start address below 90 (the program must not overlap cell A0).
+2142 ; R1 = 42
+31A0 ; mem[A0] = R1
+12A0 ; R2 = mem[A0]
+4023 ; move R2 into R3
+32FF ; screen <- R2
+33FF ; screen <- R3
+C000 ; halt

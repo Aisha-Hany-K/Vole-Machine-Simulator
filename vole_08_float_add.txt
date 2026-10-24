@@ -1,0 +1,9 @@
+; Floating-point addition 1.0 + 1.0 = 2.0 using opcode 6.
+; Assumes the 8-bit format: 1 sign bit, 3-bit exponent (excess 4),
+; 4-bit normalized mantissa. 58 = 1.0, 68 = 2.0. Expected screen: 68.
+; Works from any even start address.
+2158 ; R1 = 58 (1.0)
+2258 ; R2 = 58 (1.0)
+6312 ; R3 = R1 + R2 (floating point)
+33FF ; screen <- R3
+C000 ; halt

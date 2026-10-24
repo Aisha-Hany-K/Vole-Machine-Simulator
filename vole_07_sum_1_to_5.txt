@@ -1,0 +1,12 @@
+; Sums 1+2+3+4+5 with a loop and prints the total. Expected screen: 0F.
+; IMPORTANT: uses absolute jump addresses, so load at start address 00.
+2006 ; 00: R0 = 06 (stop value)
+2101 ; 02: R1 = 01 (counter)
+2201 ; 04: R2 = 01 (step)
+2300 ; 06: R3 = 00 (sum)
+5331 ; 08: R3 = R3 + R1   (loop start)
+5112 ; 0A: R1 = R1 + R2
+B110 ; 0C: if R1 == R0 jump to 10
+B008 ; 0E: jump back to 08
+33FF ; 10: screen <- R3
+C000 ; 12: halt
