@@ -1,4 +1,4 @@
-#include "ALU.header"
+#include "ALU.h"
 #include <cmath>
 using namespace std;
 

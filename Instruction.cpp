@@ -1,4 +1,4 @@
-#include "Instruction.header"
+#include "Instruction.h"
 #include "CPU.h"
 #include "ALU.h"
 #include <iomanip>

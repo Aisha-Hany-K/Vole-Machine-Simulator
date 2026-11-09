@@ -3,7 +3,6 @@
 #include "RegisterFile.h"
 #include <stdexcept>
 
-// #include "Screen.h"
 bool Simulator::loadProgram(const string& filename, int startAddress)
 {
     try
