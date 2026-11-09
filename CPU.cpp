@@ -1,4 +1,4 @@
-#include "CPU.header"
+#include "CPU.h"
 #include "InstructionDecoder.h"
 
 CPU::CPU(MainMemory& memory)
