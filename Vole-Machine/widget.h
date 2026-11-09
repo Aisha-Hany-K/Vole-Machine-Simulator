@@ -1,10 +1,11 @@
 #ifndef WIDGET_H
 #define WIDGET_H
+
 #include "Simulator.h"
-#include <QTableWidgetItem>
+
 #include <QWidget>
 
-    class QLabel;
+class QLabel;
 class QPushButton;
 class QTableWidget;
 class QPlainTextEdit;
@@ -18,6 +19,9 @@ public:
     ~Widget();
 
 private:
+    // Simulator instance
+    Simulator simulator;
+
     // Buttons
     QPushButton *loadButton;
     QPushButton *stepButton;
@@ -33,12 +37,22 @@ private:
     QPlainTextEdit *inputText;
     QPlainTextEdit *outputText;
 
+    // Tables
     QTableWidget *registerTable;
     QTableWidget *memoryTable;
 
     // Setup functions
     void setupUI();
     void setupStyle();
+
+    // Simulator integration
+    void connectButtons();
+    void refreshGUI();
+    void updateCPUInfo();
+    void updateRegisters();
+    void updateMemory();
+    void updateOutput();
+    void updateButtonStates();
 };
 
 #endif // WIDGET_H

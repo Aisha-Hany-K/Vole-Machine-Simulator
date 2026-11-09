@@ -21,6 +21,7 @@ public:
     void reset(int startAddress);
 
     RegisterFile& registers();
+    const RegisterFile& registers() const;
     MainMemory& memory();
 
     int pc() const;

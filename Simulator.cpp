@@ -3,6 +3,8 @@
 #include "RegisterFile.h"
 #include <stdexcept>
 
+Simulator::Simulator(): screen(),memory(screen),cpu(memory){}
+
 bool Simulator::loadProgram(const string& filename, int startAddress)
 {
     try
@@ -153,3 +155,5 @@ void Simulator::setMaxSteps(int steps)
     }
     
 }
+
+Simulator::~Simulator() = default;

@@ -41,4 +41,6 @@ public:
     const CPU& getCPU() const;
 
     void setMaxSteps(int steps);
+
+    ~Simulator();
 };
