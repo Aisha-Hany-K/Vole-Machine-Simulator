@@ -1,4 +1,6 @@
+
 #include "widget.h"
+
 #include <QApplication>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -15,13 +17,25 @@
 #include <QSizePolicy>
 #include <QDialog>
 #include <QTextBrowser>
+#include <QMessageBox>
+#include <QFile>
+#include <QFileDialog>
 
+#include <string>
+#include <exception>
+#include <cstdint>
+
+// ==========================================
+//               CONSTRUCTOR
+// ==========================================
 
 Widget::Widget(QWidget *parent)
     : QWidget(parent)
 {
     setupUI();
     setupStyle();
+    connectButtons();
+    refreshGUI();
 }
 
 Widget::~Widget()
@@ -40,14 +54,10 @@ void Widget::setupUI()
     resize(1250, 720);
     setMinimumSize(1000, 650);
 
-
-    // MAIN LAYOUT
-
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     mainLayout->setContentsMargins(16, 10, 16, 10);
     mainLayout->setSpacing(7);
-
 
     // ======================================
     //                  TITLE
@@ -69,12 +79,10 @@ void Widget::setupUI()
 
     mainLayout->addLayout(titleLayout);
 
-
     QLabel *subtitle = new QLabel(":3");
     subtitle->setObjectName("subtitle");
 
     mainLayout->addWidget(subtitle);
-
 
     // ======================================
     //                 BUTTONS
@@ -104,7 +112,6 @@ void Widget::setupUI()
     }
 
     mainLayout->addLayout(buttonLayout);
-
 
     // ======================================
     //             CPU INFORMATION
@@ -152,7 +159,6 @@ void Widget::setupUI()
 
     mainLayout->addLayout(infoLayout);
 
-
     // ======================================
     //             INPUT AND OUTPUT
     // ======================================
@@ -160,14 +166,7 @@ void Widget::setupUI()
     QHBoxLayout *ioLayout = new QHBoxLayout();
     ioLayout->setSpacing(10);
 
-
-    // ======================================
-    //                  INPUT
-    // ======================================
-
-    // ======================================
-    //                  INPUT
-    // ======================================
+    // INPUT
 
     QGroupBox *inputGroup = new QGroupBox("INPUT");
 
@@ -177,8 +176,6 @@ void Widget::setupUI()
     inputText = new QPlainTextEdit();
 
     inputText->setObjectName("inputText");
-
-    // IMPORTANT: Allow the user to type instructions.
     inputText->setReadOnly(false);
 
     inputText->setPlaceholderText(
@@ -197,9 +194,7 @@ void Widget::setupUI()
 
     inputLayout->addWidget(inputText);
 
-    // ======================================
-    //                  OUTPUT
-    // ======================================
+    // OUTPUT
 
     QGroupBox *outputGroup = new QGroupBox("OUTPUT");
 
@@ -210,9 +205,7 @@ void Widget::setupUI()
 
     outputText->setObjectName("outputText");
     outputText->setReadOnly(true);
-    outputText->setPlaceholderText(
-        "Program output..."
-        );
+    outputText->setPlaceholderText("Program output...");
 
     outputText->setSizePolicy(
         QSizePolicy::Expanding,
@@ -221,14 +214,10 @@ void Widget::setupUI()
 
     outputLayout->addWidget(outputText);
 
-
-    // Both panels share the available width.
-
     ioLayout->addWidget(inputGroup, 1);
     ioLayout->addWidget(outputGroup, 1);
 
     mainLayout->addLayout(ioLayout, 1);
-
 
     // ======================================
     //         REGISTERS AND MEMORY
@@ -237,10 +226,7 @@ void Widget::setupUI()
     QHBoxLayout *dataLayout = new QHBoxLayout();
     dataLayout->setSpacing(10);
 
-
-    // ======================================
-    //              REGISTERS
-    // ======================================
+    // REGISTERS
 
     QGroupBox *registerGroup = new QGroupBox("REGISTERS");
 
@@ -263,8 +249,6 @@ void Widget::setupUI()
 
     registerTable->horizontalHeader()->setFixedHeight(25);
 
-    // Stretch all 8 rows vertically.
-
     registerTable->verticalHeader()->setSectionResizeMode(
         QHeaderView::Stretch
         );
@@ -284,9 +268,6 @@ void Widget::setupUI()
     registerTable->setHorizontalScrollBarPolicy(
         Qt::ScrollBarAlwaysOff
         );
-
-
-    // Fill registers R0-R7 and R8-RF.
 
     for (int i = 0; i < 8; i++)
     {
@@ -323,10 +304,7 @@ void Widget::setupUI()
 
     registerLayout->addWidget(registerTable);
 
-
-    // ======================================
-    //                MEMORY
-    // ======================================
+    // MEMORY
 
     QGroupBox *memoryGroup = new QGroupBox("MEMORY");
 
@@ -337,9 +315,6 @@ void Widget::setupUI()
 
     memoryTable->setObjectName("memoryTable");
 
-
-    // Column and row headers: 0-F.
-
     QStringList headers;
 
     for (int i = 0; i < 16; i++)
@@ -349,9 +324,6 @@ void Widget::setupUI()
 
     memoryTable->setHorizontalHeaderLabels(headers);
     memoryTable->setVerticalHeaderLabels(headers);
-
-
-    // Fill all 256 memory cells.
 
     for (int row = 0; row < 16; row++)
     {
@@ -366,14 +338,9 @@ void Widget::setupUI()
         }
     }
 
-
-    // Memory table dimensions.
-
     memoryTable->horizontalHeader()->setSectionResizeMode(
         QHeaderView::Stretch
         );
-
-    // Stretch all 16 rows vertically.
 
     memoryTable->verticalHeader()->setSectionResizeMode(
         QHeaderView::Stretch
@@ -400,19 +367,12 @@ void Widget::setupUI()
 
     memoryLayout->addWidget(memoryTable);
 
-
-    // ======================================
-    //             FINAL LAYOUT
-    // ======================================
-
-    // Registers take 1/3 of the width.
-    // Memory takes 2/3 of the width.
+    // FINAL LAYOUT
 
     dataLayout->addWidget(registerGroup, 1);
     dataLayout->addWidget(memoryGroup, 2);
 
     mainLayout->addLayout(dataLayout, 3);
-
 
     // ======================================
     //                 HELP DIALOG
@@ -426,7 +386,6 @@ void Widget::setupUI()
                 helpDialog->setWindowTitle("Vole Machine - User Guide");
                 helpDialog->resize(700, 650);
                 helpDialog->setMinimumSize(550, 450);
-
                 helpDialog->setAttribute(Qt::WA_DeleteOnClose);
 
                 QVBoxLayout *helpLayout = new QVBoxLayout(helpDialog);
@@ -434,256 +393,69 @@ void Widget::setupUI()
                 helpLayout->setContentsMargins(15, 15, 15, 15);
                 helpLayout->setSpacing(10);
 
-
-                // Guide content.
-
                 QTextBrowser *guide = new QTextBrowser();
 
                 guide->setObjectName("helpBrowser");
-
                 guide->setOpenExternalLinks(false);
 
                 guide->setHtml(R"(
-        <h1>VOLE MACHINE GUIDE</h1>
+<h1>VOLE MACHINE GUIDE</h1>
 
-        <p>
-        Welcome to the Vole Machine Simulator!
-        This guide explains how to use the simulator
-        and understand its machine language.
-        </p>
+<p>Welcome to the Vole Machine Simulator!</p>
 
-        <hr>
+<hr>
 
-        <h2>1. Using the Simulator</h2>
+<h2>1. Using the Simulator</h2>
 
-        <h3>LOAD</h3>
-        <p>
-        Load a program from a file into memory.
-        Choose an even starting memory address:
-        00, 02, 04, ... F0, F2, ... FE.
-        </p>
+<h3>LOAD</h3>
+<p>Select a TXT file containing your instructions, or type
+instructions manually in the INPUT area before pressing LOAD.</p>
 
-        <h3>STEP</h3>
-        <p>
-        Execute one instruction at a time.
-        The PC, IR, registers, memory and screen
-        output are updated after each step.
-        </p>
+<h3>STEP</h3>
+<p>Execute one instruction at a time.</p>
 
-        <h3>RUN</h3>
-        <p>
-        Execute the entire program until it halts
-        or encounters an error.
-        </p>
+<h3>RUN</h3>
+<p>Execute the entire program until it halts or finishes.</p>
 
-        <h3>RESET</h3>
-        <p>
-        Reset the simulator state.
-        </p>
+<h3>RESET</h3>
+<p>Reset the simulator state.</p>
 
-        <hr>
+<hr>
 
-        <h2>2. CPU Components</h2>
+<h2>2. CPU Components</h2>
 
-        <p><b>PC - Program Counter</b></p>
-        <p>
-        Holds the memory address of the next instruction.
-        </p>
+<p><b>PC:</b> Holds the address of the next instruction.</p>
+<p><b>IR:</b> Holds the current instruction.</p>
+<p><b>Registers:</b> R0-RF, each storing an 8-bit value.</p>
+<p><b>Memory:</b> 256 cells, addressed from 00 to FF.</p>
 
-        <p><b>IR - Instruction Register</b></p>
-        <p>
-        Holds the instruction currently being executed.
-        </p>
+<hr>
 
-        <p><b>Registers (R0-RF)</b></p>
-        <p>
-        The machine has 16 general-purpose registers,
-        each storing an 8-bit value.
-        </p>
+<h2>3. Machine Language</h2>
 
-        <p><b>Memory</b></p>
-        <p>
-        Memory contains 256 cells, addressed from 00 to FF.
-        Each cell stores one byte.
-        </p>
+<p>Every instruction consists of four hexadecimal digits.</p>
 
-        <hr>
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+<tr><th>Opcode</th><th>Operation</th></tr>
+<tr><td>1</td><td>Load memory value into register.</td></tr>
+<tr><td>2</td><td>Load immediate value into register.</td></tr>
+<tr><td>3</td><td>Store register value in memory.</td></tr>
+<tr><td>4</td><td>Move register contents.</td></tr>
+<tr><td>5</td><td>Add using two's complement.</td></tr>
+<tr><td>6</td><td>Add floating-point values.</td></tr>
+<tr><td>7</td><td>Bitwise OR.</td></tr>
+<tr><td>8</td><td>Bitwise AND.</td></tr>
+<tr><td>9</td><td>Bitwise XOR.</td></tr>
+<tr><td>A</td><td>Rotate register right.</td></tr>
+<tr><td>B</td><td>Conditional jump.</td></tr>
+<tr><td>C</td><td>Halt execution.</td></tr>
+</table>
 
-        <h2>3. Machine Language</h2>
+<hr>
 
-        <p>
-        Every instruction consists of four hexadecimal digits:
-        </p>
+<h2>4. Example Program</h2>
 
-        <p>
-        <b>OP R X Y</b>
-        </p>
-
-        <p>
-        OP = Operation code<br>
-        R = Register<br>
-        X and Y = Operands or memory address
-        </p>
-
-        <table border="1" cellpadding="6" cellspacing="0"
-               width="100%">
-        <tr>
-            <th>Opcode</th>
-            <th>Format</th>
-            <th>Operation</th>
-        </tr>
-
-        <tr>
-            <td>1</td>
-            <td>RXY</td>
-            <td>
-            LOAD register R with the contents of memory cell XY.
-            </td>
-        </tr>
-
-        <tr>
-            <td>2</td>
-            <td>RXY</td>
-            <td>
-            LOAD the immediate value XY into register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>3</td>
-            <td>RXY</td>
-            <td>
-            STORE the contents of register R into memory cell XY.
-            </td>
-        </tr>
-
-        <tr>
-            <td>3</td>
-            <td>RFF</td>
-            <td>
-            STORE to FF, which is memory-mapped to the screen.
-            </td>
-        </tr>
-
-        <tr>
-            <td>4</td>
-            <td>0RS</td>
-            <td>
-            MOVE the contents of register R into register S.
-            </td>
-        </tr>
-
-        <tr>
-            <td>5</td>
-            <td>RST</td>
-            <td>
-            ADD registers S and T as two's complement values.
-            Store the result in register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>6</td>
-            <td>RST</td>
-            <td>
-            ADD registers S and T as floating-point values.
-            Store the result in register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>7</td>
-            <td>RST</td>
-            <td>
-            OR registers S and T.
-            Store the result in register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>8</td>
-            <td>RST</td>
-            <td>
-            AND registers S and T.
-            Store the result in register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>9</td>
-            <td>RST</td>
-            <td>
-            EXCLUSIVE OR registers S and T.
-            Store the result in register R.
-            </td>
-        </tr>
-
-        <tr>
-            <td>A</td>
-            <td>R0X</td>
-            <td>
-            Rotate the contents of register R to the right X times.
-            </td>
-        </tr>
-
-        <tr>
-            <td>B</td>
-            <td>RXY</td>
-            <td>
-            JUMP to address XY if register R equals register R0.
-            </td>
-        </tr>
-
-        <tr>
-            <td>C</td>
-            <td>000</td>
-            <td>
-            HALT program execution.
-            </td>
-        </tr>
-        </table>
-
-        <hr>
-
-        <h2>4. Instruction Examples</h2>
-
-        <p><b>2005</b></p>
-        <p>Load value 05 into register R0.</p>
-
-        <p><b>2107</b></p>
-        <p>Load value 07 into register R1.</p>
-
-        <p><b>5201</b></p>
-        <p>Add R0 and R1 and store the result in R2.</p>
-
-        <p><b>30FF</b></p>
-        <p>
-        Store the contents of R0 into memory location FF,
-        which displays the value on screen.
-        </p>
-
-        <p><b>C000</b></p>
-        <p>Stop program execution.</p>
-
-        <hr>
-
-        <h2>5. Program File Format</h2>
-
-        <p>
-        Each instruction must be written on a separate line
-        and contain four hexadecimal digits.
-        </p>
-
-        <p>
-        Lines beginning with semicolon (;) are comments
-        and are ignored.
-        Empty lines are also ignored.
-        Anything after the four instruction digits is ignored.
-        </p>
-
-        <p><b>Example:</b></p>
-
-        <pre>
+<pre>
 ; Simple addition program
 
 2005
@@ -691,29 +463,16 @@ void Widget::setupUI()
 5201
 30FF
 C000
-        </pre>
+</pre>
 
-        <p>
-        The program loads 5 and 7, adds them,
-        displays the result and halts.
-        </p>
-
-        <hr>
-
-        <p>
-        <b>Tip:</b> You can use STEP to observe how
-        each instruction changes the machine state.
-        </p>
-
-        )");
+<p>Each instruction must contain four hexadecimal digits.</p>
+<p>Lines beginning with semicolon (;) are comments.</p>
+<p>Empty lines are ignored.</p>
+)");
 
                 helpLayout->addWidget(guide);
 
-
-                // Close button.
-
                 QPushButton *closeButton = new QPushButton("CLOSE");
-
                 closeButton->setFixedHeight(35);
 
                 helpLayout->addWidget(closeButton);
@@ -723,7 +482,6 @@ C000
 
                 helpDialog->exec();
             });
-
 }
 
 
@@ -757,8 +515,6 @@ void Widget::setupStyle()
         color: #89849D;
         font-size: 8pt;
     }
-
-    /* BUTTONS */
 
     QPushButton {
         background-color: #1C192A;
@@ -806,8 +562,6 @@ void Widget::setupStyle()
         color: white;
     }
 
-    /* CPU INFORMATION */
-
     QFrame#infoCard {
         background-color: #14121D;
         border: 1px solid #302957;
@@ -832,8 +586,6 @@ void Widget::setupStyle()
         font-weight: bold;
     }
 
-    /* GROUP BOXES */
-
     QGroupBox {
         background-color: #14121D;
         border: 1px solid #302957;
@@ -851,8 +603,6 @@ void Widget::setupStyle()
         left: 10px;
         padding: 0 5px;
     }
-
-    /* TABLES */
 
     QTableWidget {
         background-color: #0E0D14;
@@ -876,33 +626,355 @@ void Widget::setupStyle()
         font-size: 8pt;
     }
 
-    /* INPUT AND OUTPUT */
+    QPlainTextEdit#inputText {
+        background-color: #08070D;
+        color: #E8E6F0;
+        border: 1px solid #302957;
+        border-radius: 5px;
+        padding: 5px;
+        font-family: Consolas;
+        font-size: 9pt;
+    }
 
-QPlainTextEdit#inputText {
-    background-color: #08070D;
-    color: #E8E6F0;
-    border: 1px solid #302957;
-    border-radius: 5px;
-    padding: 5px;
-    font-family: Consolas;
-    font-size: 9pt;
-}
+    QPlainTextEdit#inputText:focus {
+        border: 1px solid #6554C4;
+    }
 
-QPlainTextEdit#inputText:focus {
-    border: 1px solid #6554C4;
-}
-
-QPlainTextEdit#outputText {
-    background-color: #08070D;
-    color: #A8DDBB;
-    border: 1px solid #302957;
-    border-radius: 5px;
-    padding: 5px;
-    font-family: Consolas;
-    font-size: 9pt;
-}
+    QPlainTextEdit#outputText {
+        background-color: #08070D;
+        color: #A8DDBB;
+        border: 1px solid #302957;
+        border-radius: 5px;
+        padding: 5px;
+        font-family: Consolas;
+        font-size: 9pt;
+    }
 
     )";
 
     setStyleSheet(style);
+}
+
+
+// ==========================================
+//              CONNECT BUTTONS
+// ==========================================
+
+void Widget::connectButtons()
+{
+    // LOAD
+
+    connect(loadButton, &QPushButton::clicked,
+            this, [this]()
+            {
+                QString filePath = QFileDialog::getOpenFileName(
+                    this,
+                    "Open Vole Machine Program",
+                    "",
+                    "Text Files (*.txt)"
+                    );
+
+                if (filePath.isEmpty())
+                    return;
+
+                QFile file(filePath);
+
+                if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+                {
+                    QMessageBox::critical(
+                        this,
+                        "File Error",
+                        "Could not open the selected file."
+                        );
+                    return;
+                }
+
+                QString instructions =
+                    QString::fromUtf8(file.readAll());
+
+                file.close();
+
+                if (instructions.trimmed().isEmpty())
+                {
+                    QMessageBox::warning(
+                        this,
+                        "Load Error",
+                        "The selected file is empty."
+                        );
+                    return;
+                }
+
+                try
+                {
+                    bool success = simulator.loadProgram(
+                        filePath.toStdString(), 0
+                        );
+
+                    if (!success)
+                    {
+                        QMessageBox::critical(
+                            this,
+                            "Load Error",
+                            QString::fromStdString(
+                                simulator.getLastError()
+                                )
+                            );
+
+                        refreshGUI();
+                        return;
+                    }
+
+                    inputText->setPlainText(instructions);
+                    outputText->clear();
+
+                    refreshGUI();
+
+                    QMessageBox::information(
+                        this,
+                        "Success",
+                        "Program loaded successfully!"
+                        );
+                }
+                catch (const std::exception &e)
+                {
+                    QMessageBox::critical(
+                        this,
+                        "Load Error",
+                        e.what()
+                        );
+
+                    refreshGUI();
+                }
+            });
+
+
+    // STEP
+
+    connect(stepButton, &QPushButton::clicked,
+            this, [this]()
+            {
+                try
+                {
+                    simulator.step();
+                }
+                catch (const std::exception &e)
+                {
+                    QMessageBox::critical(
+                        this,
+                        "Execution Error",
+                        e.what()
+                        );
+                }
+
+                refreshGUI();
+            });
+
+
+    // RUN
+
+    connect(runButton, &QPushButton::clicked,
+            this, [this]()
+            {
+                try
+                {
+                    simulator.run();
+                }
+                catch (const std::exception &e)
+                {
+                    QMessageBox::critical(
+                        this,
+                        "Execution Error",
+                        e.what()
+                        );
+                }
+
+                refreshGUI();
+            });
+
+
+    // RESET
+
+    connect(resetButton, &QPushButton::clicked,
+            this, [this]()
+            {
+                try
+                {
+                    simulator.reset();
+                    outputText->clear();
+                    refreshGUI();
+                }
+                catch (const std::exception &e)
+                {
+                    QMessageBox::critical(
+                        this,
+                        "Reset Error",
+                        e.what()
+                        );
+                }
+            });
+}
+
+
+// ==========================================
+//              REFRESH GUI
+// ==========================================
+
+void Widget::refreshGUI()
+{
+    updateCPUInfo();
+    updateRegisters();
+    updateMemory();
+    updateOutput();
+    updateButtonStates();
+}
+
+
+// ==========================================
+//              CPU INFORMATION
+// ==========================================
+
+void Widget::updateCPUInfo()
+{
+    const CPU &cpu = simulator.getCPU();
+
+    pcValue->setText(
+        QString("%1")
+            .arg(cpu.pc(), 2, 16, QChar('0'))
+            .toUpper()
+        );
+
+    irValue->setText(
+        QString("%1")
+            .arg(cpu.ir(), 4, 16, QChar('0'))
+            .toUpper()
+        );
+
+    QString statusText;
+
+    switch (simulator.getStatus())
+    {
+    case Status::NoProgram:
+        statusText = "NO PROGRAM";
+        break;
+
+    case Status::Ready:
+        statusText = "READY";
+        break;
+
+    case Status::Paused:
+        statusText = "PAUSED";
+        break;
+
+    case Status::Halted:
+        statusText = "HALTED";
+        break;
+
+    case Status::Error:
+        statusText = "ERROR";
+        break;
+
+    default:
+        statusText = "UNKNOWN";
+        break;
+    }
+
+    statusValue->setText(statusText);
+}
+
+
+// ==========================================
+//              REGISTER TABLE
+// ==========================================
+
+void Widget::updateRegisters()
+{
+    const CPU &cpu = simulator.getCPU();
+
+    const RegisterFile &registers = cpu.registers();
+
+    for (int i = 0; i < 8; i++)
+    {
+        int firstRegisterValue = registers.read(i);
+        int secondRegisterValue = registers.read(i + 8);
+
+        QString firstValue = QString("%1")
+                                 .arg(firstRegisterValue, 2, 16, QChar('0'))
+                                 .toUpper();
+
+        QString secondValue = QString("%1")
+                                  .arg(secondRegisterValue, 2, 16, QChar('0'))
+                                  .toUpper();
+
+        registerTable->item(i, 1)->setText(firstValue);
+        registerTable->item(i, 3)->setText(secondValue);
+    }
+}
+
+
+// ==========================================
+//              MEMORY TABLE
+// ==========================================
+
+void Widget::updateMemory()
+{
+    const MainMemory &memory = simulator.getMemory();
+
+    for (int address = 0; address < 256; address++)
+    {
+        int row = address / 16;
+        int col = address % 16;
+
+        int value = memory.read(address);
+
+        QString hexValue = QString("%1")
+                               .arg(value & 0xFF, 2, 16, QChar('0'))
+                               .toUpper();
+
+        QTableWidgetItem *item = memoryTable->item(row, col);
+
+        if (item != nullptr)
+        {
+            item->setText(hexValue);
+        }
+    }
+
+    memoryTable->viewport()->update();
+}
+
+// ==========================================
+//              SCREEN OUTPUT
+// ==========================================
+
+void Widget::updateOutput()
+{
+    const Screen &screen = simulator.getScreen();
+
+    QString output = QString::fromStdString(
+        screen.toHexString()
+        );
+
+    outputText->setPlainText(output);
+}
+
+
+// ==========================================
+//              BUTTON STATES
+// ==========================================
+
+void Widget::updateButtonStates()
+{
+    Status currentStatus = simulator.getStatus();
+
+    bool hasProgram =
+        currentStatus != Status::NoProgram;
+
+    bool canExecute =
+        currentStatus == Status::Ready ||
+        currentStatus == Status::Paused;
+
+    stepButton->setEnabled(canExecute);
+    runButton->setEnabled(canExecute);
+    resetButton->setEnabled(hasProgram);
+
+    loadButton->setEnabled(true);
 }
